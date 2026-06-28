@@ -28,12 +28,17 @@ except FileNotFoundError:
     pass  # CSS file not found; continue with defaults
 
 # ─── Configuration ──────────────────────────────────────────────────────────────
-# n8n Chat Trigger endpoint format:
-#   Production : http://<host>:5678/webhook/<webhookId>/chat
-#   Test mode  : http://<host>:5678/webhook-test/<webhookId>/chat
+# n8n credentials are loaded from Streamlit Secrets (never hardcoded).
+# Set N8N_BASE_URL and N8N_WEBHOOK_ID in .streamlit/secrets.toml (local)
+# or in the Streamlit Cloud Secrets UI (production).
 
-DEFAULT_WEBHOOK_ID = st.secrets.get("N8N_WEBHOOK_ID", "jarvis-chat-trigger-0001")
-DEFAULT_BASE_URL   = st.secrets.get("N8N_BASE_URL", "https://satoru115.app.n8n.cloud")
+if "N8N_BASE_URL" not in st.secrets or "N8N_WEBHOOK_ID" not in st.secrets:
+    st.error("⚠️ Missing secrets! Please set `N8N_BASE_URL` and `N8N_WEBHOOK_ID` in your Streamlit secrets.")
+    st.stop()
+
+N8N_BASE_URL   = st.secrets["N8N_BASE_URL"]
+N8N_WEBHOOK_ID = st.secrets["N8N_WEBHOOK_ID"]
+N8N_CHAT_URL   = f"{N8N_BASE_URL.rstrip('/')}/webhook/{N8N_WEBHOOK_ID}/chat"
 
 # ─── Sidebar ────────────────────────────────────────────────────────────────────
 with st.sidebar:
@@ -53,24 +58,7 @@ with st.sidebar:
     )
     st.divider()
 
-    n8n_base_url = st.text_input(
-        "n8n Base URL",
-        value=DEFAULT_BASE_URL,
-        help="Base URL of your n8n instance (e.g. http://localhost:5678)",
-    )
-    webhook_id = st.text_input(
-        "Webhook ID",
-        value=DEFAULT_WEBHOOK_ID,
-        help="The webhookId from your Chat Trigger node.",
-    )
-    use_test = st.toggle("Use Test Webhook", value=False, help="Toggle between /webhook-test/ and /webhook/")
-
-    webhook_segment = "webhook-test" if use_test else "webhook"
-    N8N_CHAT_URL = f"{n8n_base_url.rstrip('/')}/{webhook_segment}/{webhook_id}/chat"
-
-    st.divider()
-    st.caption("🔗 Active Endpoint")
-    st.code(N8N_CHAT_URL, language="text")
+    st.caption("🔗 Status: Connected to n8n")
 
     st.divider()
 
